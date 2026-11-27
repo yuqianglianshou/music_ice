@@ -44,6 +44,7 @@
 - 歌单数据按分类拆分到 `catalog/`。分类的 id、名称、资源目录、歌单文件和 tab 顺序统一在 `catalog/categories.js` 的 `CATEGORY_META` 中维护，页面、导入工具和校验脚本共用；各分类的歌单是 `catalog/*.json`（歌曲条目数组，2 空格缩进），`catalog/index.js` 读取它们并组装成 `CATEGORIES`。
 - 新增分类：在 `CATEGORY_META` 中追加一项，新建 `catalog/xxx.json`（内容为 `[]`），最后运行 `node scripts/validate-catalog.mjs` 核对。
 - 歌单条目只写歌曲自身信息（`song_name`、`song_file`、`img_file`、`lyrics_file`、`author`、`time`、`des`），纯音乐用 `instrumental: true` 代替 `lyrics_file`；分类名称和资源目录 `media/<分类目录>/` 由条目所在的歌单文件决定。
+- 音频统一用 AAC 160kbps 的 `.m4a`：新增歌曲码率高于约 200kbps（如 320k MP3、FLAC、WAV）时，先用 `ffmpeg -i 源文件 -map 0:a -c:a aac -b:a 160k -movflags +faststart 输出.m4a` 转码再入库。导入工具不会自动转码，需要事先转好。
 - 页面通用静态资源统一放在 `assets/` 下。
 
 ## 生成封面缩略图

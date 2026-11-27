@@ -51,6 +51,7 @@ python3 -m http.server 8000
 - 新增歌曲时，音频、歌词、封面原图应放入 `media/对应分类/`。
 - 歌单条目添加到对应的 `catalog/*.json` 文件中。歌单文件统一为 `JSON.stringify(条目数组, null, 2)` 加末尾换行的格式（即 `app/catalog-json.js` 的 `serializeCatalog`），手动编辑时保持 2 空格缩进、不加注释和尾逗号；导入工具读写时也按此格式重写整个文件。新增分类时在 `catalog/categories.js` 的 `CATEGORY_META` 中追加一项并新建内容为 `[]` 的歌单文件，页面和导入工具会自动读取。改完运行 `node scripts/validate-catalog.mjs` 核对一致性（JSON 语法错误也会在这里报出）。
 - 歌单条目字段：`song_name`、`song_file`、`img_file`、`lyrics_file`、`author`、`time`、`des`；纯音乐不写 `lyrics_file`，改写 `instrumental: true`。条目不写 `song_type`、`song_path`、`lyrics_type`（已废弃，校验脚本会报错）：分类名称和资源目录 `media/<分类目录>/` 都由条目所在的歌单文件决定。
+- 音频统一控制体积：新增歌曲的码率高于约 200kbps（如 320k MP3、FLAC、WAV）时，先转成 AAC 160kbps 的 `.m4a` 再入库，与现有歌曲保持一致，命令示例：`ffmpeg -i 源文件 -map 0:a -c:a aac -b:a 160k -movflags +faststart 输出.m4a`（`-map 0:a` 丢弃内嵌封面，`+faststart` 便于边下边播）。转码后 `song_file` 使用 `.m4a` 后缀，不要在 `media/` 保留原始大文件；已在库中的歌曲改后缀会改变其 `id`、使已保存进度失效，除非用户要求，不要批量重转旧歌曲。转码后运行 `node scripts/validate-catalog.mjs --durations` 核对时长。
 - 歌词文件通常使用 `.lrc`。
 - 封面原图可放在 `media/` 对应分类下，列表缩略图由脚本生成到 `assets/covers/music-thumbs/`。
 - 如果歌曲当前没有专属头像，`img_file` 可能指向 `./assets/covers/defaults/*.jpg` 默认随机图。用户提供图片并说明“给到某首歌的头像”时，应将图片复制到该歌曲所在分类的 `media/对应分类/` 下，使用与歌曲匹配的封面文件名，更新对应 `catalog/*.json` 条目的 `img_file`，再运行 `node scripts/generate-thumbnails.mjs` 生成或更新列表缩略图。
